@@ -19,6 +19,8 @@ from typing import BinaryIO
 
 from common import ROOT_DIR
 
+ANNOTATE_SCRIPT = os.path.join(ROOT_DIR, "dev", "annotate.js")
+
 BUILD_CONFIGS: list[tuple[str, str, str]] = [
     (
         "questions",
@@ -60,6 +62,23 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
     """HTTP 1.1 Request handler with cache disabling and Byte-Range support for video."""
 
     protocol_version = "HTTP/1.1"
+
+    def do_GET(self) -> None:
+        """Serve HTML with the local-only Agentation loader injected, if dev/annotate.js exists."""
+        path = self.translate_path(self.path.split("?", 1)[0])
+        if path.endswith(".html") and os.path.isfile(path) and os.path.isfile(ANNOTATE_SCRIPT):
+            with open(path, "rb") as handle:
+                html = handle.read()
+            tag = b'<script type="module" src="/dev/annotate.js"></script>'
+            idx = html.rfind(b"</body>")
+            body = html + tag if idx < 0 else html[:idx] + tag + html[idx:]
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        super().do_GET()
 
     def end_headers(self) -> None:
         self.send_header("Cache-Control", "no-store, must-revalidate")

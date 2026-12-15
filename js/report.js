@@ -50,10 +50,10 @@ function keepTail(text) {
    -------------------------------------------------------------------------- */
 const MOCK_RESULT = {
   contact: {
-    name: "Michael Scott",
+    customerId: "MGRAT-DEMO01",
     organization: "Acme Utilities",
-    facilitator: "Jane Smith",
     industry: "Utilities & Energy",
+    facilitator: "Jane Smith",
     date: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
   },
   maturity: {
@@ -213,6 +213,53 @@ function trackIcon(track) {
 }
 
 /* --------------------------------------------------------------------------
+   Customer ID — one per generated report, e.g. MGRAT-7K2QX9.
+   Alphabet leaves out 0/O/1/I so the ID survives being read aloud or retyped.
+   -------------------------------------------------------------------------- */
+const CUSTOMER_ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function generateCustomerId() {
+  const bytes = new Uint8Array(6);
+  if (globalThis.crypto?.getRandomValues) {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    bytes.forEach((_, i) => { bytes[i] = Math.floor(Math.random() * 256); });
+  }
+  const code = Array.from(bytes, b => CUSTOMER_ID_ALPHABET[b % CUSTOMER_ID_ALPHABET.length]).join("");
+  return `MGRAT-${code}`;
+}
+
+/* Every report carries a customer ID. Scoring does not make one, and a result
+   saved before IDs existed has none, so the report gives it one the first time
+   it renders and writes it back so a reload keeps the same ID. */
+function ensureCustomerId(result) {
+  if (!result?.contact || result.contact.customerId) return;
+  result.contact.customerId = generateCustomerId();
+  try {
+    if (sessionStorage.getItem("scoringResult")) {
+      sessionStorage.setItem("scoringResult", JSON.stringify(result));
+    }
+  } catch {
+    // storage unavailable — the ID simply lasts for this view
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Print footer — small, print-only line carrying the report's customer ID.
+   Hidden on screen; the print stylesheet repeats it at the foot of each page
+   of both PDFs (full report and responses).
+   -------------------------------------------------------------------------- */
+function renderPrintFooter(contact) {
+  if (!contact?.customerId || $("#print-footer")) return;
+  const footer = document.createElement("div");
+  footer.id = "print-footer";
+  footer.className = "print-footer";
+  footer.setAttribute("aria-hidden", "true");
+  footer.textContent = `Customer ID: ${contact.customerId}`;
+  document.body.append(footer);
+}
+
+/* --------------------------------------------------------------------------
    Render sidebar meta
    -------------------------------------------------------------------------- */
 function renderSidebarMeta(contact) {
@@ -259,7 +306,7 @@ function renderDimensionMeters(dimensions) {
   el.innerHTML = dimensions.map(dim => {
     const { label, color } = dimStatus(dim.score);
     return `
-      <div class="meter" data-score="${dim.score}" data-color="${escHtml(color)}">
+      <div class="meter" data-score="${dim.score}" data-color="${escHtml(color)}" style="--score:${Number(dim.score) || 0}">
         <div class="meter__header">
           <span class="meter__name">${escHtml(keepTail(dim.name))}</span>
           <span class="meter__status">${escHtml(label)}</span>
@@ -617,7 +664,7 @@ function renderExpansionCard(containerId, track, trackResult) {
 
     <div class="expansion-card__actions">
       <cds-button kind="tertiary" size="lg" data-autotrack-id="report__btn--talk-to-seller-expansion-${track.toLowerCase()}">
-        Talk to a seller
+        Talk to an expert
         ${ICON_USER_SERVICE}
       </cds-button>
     </div>`;
@@ -629,9 +676,11 @@ function renderExpansionCard(containerId, track, trackResult) {
 }
 
 /* --------------------------------------------------------------------------
-   Render a single action hero card
+   Render a single action step as an accordion: a header (toggle button plus
+   the "Foundational pre-requisite" link) and an expandable details body.
+   All recommended steps use this one structure.
    -------------------------------------------------------------------------- */
-function renderHeroCard(actionEntry) {
+function renderActionStep(actionEntry, isOpen) {
   const m = milestones[actionEntry.milestoneId];
   if (!m) return "";
 
@@ -639,31 +688,45 @@ function renderHeroCard(actionEntry) {
   const stageNum = actionEntry.stage || (track === "APM" ? m.apmStage : m.fsmStage) || 1;
   const stageName = journey[track.toLowerCase()]?.[stageNum - 1]?.name || `Stage ${pad2(stageNum)}`;
   const icon = trackIcon(track);
+  const stepKey = pad2(actionEntry.step);
+  const bodyId = `action-step-body-${stepKey}`;
 
   return `
-    <div class="action-hero-card">
-      <div class="action-hero-card__header">
-        <div class="action-hero-card__icon">${icon}</div>
-        <p class="action-hero-card__step-text">
-          <strong>Step ${pad2(actionEntry.step)}:</strong><br>
-          ${escHtml(m.imperative)}
+    <div class="action-step${isOpen ? " is-open" : ""}">
+      <div class="action-hero-card">
+        <button type="button"
+                class="action-hero-card__header action-step__toggle"
+                aria-expanded="${isOpen}"
+                aria-controls="${bodyId}"
+                data-action-step-toggle
+                data-autotrack-id="report__btn--action-step-toggle-${stepKey}">
+          <span class="action-hero-card__icon">${icon}</span>
+          <span class="action-hero-card__step-text">
+            <strong>Step ${stepKey}:</strong><br>
+            ${escHtml(m.imperative)}
+          </span>
+          <span class="action-step__cta" aria-hidden="true">
+            <span class="action-step__cta-label">${isOpen ? "Hide summary" : "View summary"}</span>
+          </span>
+        </button>
+        <p class="action-hero-card__prereq">
+          Foundational pre-requisite for
+          <a class="report-inline-link"
+             href="#${track.toLowerCase()}-expansion-card"
+             data-section="act-roi"
+             data-stage-rail="#${track.toLowerCase()}-expansion-card"
+             data-stage-index="${stageNum - 1}">${escHtml(track)} Stage ${pad2(stageNum)} — ${escHtml(stageName)}</a>
         </p>
       </div>
-      <p class="action-hero-card__prereq">
-        Foundational pre-requisite for
-        <a class="report-inline-link"
-           href="#${track.toLowerCase()}-expansion-card"
-           data-section="act-roi"
-           data-stage-rail="#${track.toLowerCase()}-expansion-card"
-           data-stage-index="${stageNum - 1}">${escHtml(track)} Stage ${pad2(stageNum)} — ${escHtml(stageName)}</a>
-      </p>
+      ${renderStepDetails(actionEntry.milestoneId, bodyId, isOpen)}
     </div>`;
 }
 
 /* --------------------------------------------------------------------------
-   Render a single action details card
+   Render the expandable body of an action step. The remediation section is
+   left out when the milestone has no remediation steps.
    -------------------------------------------------------------------------- */
-function renderDetailsCard(milestoneId) {
+function renderStepDetails(milestoneId, bodyId, isOpen) {
   const m = milestones[milestoneId];
   if (!m) return "";
 
@@ -684,8 +747,14 @@ function renderDetailsCard(milestoneId) {
       </div>
     </div>`).join("");
 
+  // The panel is a grid wrapper so its height can animate 0 -> auto. While
+  // collapsed it is inert, which keeps its links and tooltips out of the tab
+  // order and the accessibility tree.
   return `
-    <div class="action-details-card">
+    <div class="action-step__panel" id="${bodyId}" role="region"
+         aria-label="Details for Step ${escHtml(bodyId.slice(-2))}"${isOpen ? "" : " inert"}>
+     <div class="action-step__panel-inner">
+      <div class="action-details-card">
       <div class="action-details-section">
         <p class="action-details-label">What this enables</p>
         <p class="action-details-text">${escHtml(m.valueStatement)}</p>
@@ -710,6 +779,8 @@ function renderDetailsCard(milestoneId) {
         </div>
         <div class="remediation-steps">${remediationHtml}</div>
       </div>` : ""}
+      </div>
+     </div>
     </div>`;
 }
 
@@ -723,15 +794,14 @@ function renderActionPlan(actionPlan) {
   let html = "";
 
   if (actionPlan?.hero) {
-    // Step 01 — hero + details
-    html += renderHeroCard(actionPlan.hero);
-    html += renderDetailsCard(actionPlan.hero.milestoneId);
+    // Step 01 — open by default
+    html += renderActionStep(actionPlan.hero, true);
 
-    // Steps 02 + 03 — hero only, under their own label
+    // Steps 02 + 03 — same accordion, collapsed, under their own label
     const secondary = actionPlan.secondary || [];
     if (secondary.length) {
       html += `<p class="action-plan__next-label">Next steps on this path</p>`;
-      secondary.forEach(entry => { html += renderHeroCard(entry); });
+      secondary.forEach(entry => { html += renderActionStep(entry, false); });
     }
   } else {
     // Every capability we asked about is already in place.
@@ -837,6 +907,19 @@ function renderActionPlan(actionPlan) {
   </div>`;
 
   el.innerHTML = html;
+
+  // Accordion toggles: each step opens and closes independently.
+  el.querySelectorAll("[data-action-step-toggle]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const open = btn.getAttribute("aria-expanded") !== "true";
+      btn.setAttribute("aria-expanded", String(open));
+      const ctaLabel = btn.querySelector(".action-step__cta-label");
+      if (ctaLabel) ctaLabel.textContent = open ? "Hide summary" : "View summary";
+      const body = document.getElementById(btn.getAttribute("aria-controls"));
+      if (body) body.toggleAttribute("inert", !open);
+      btn.closest(".action-step")?.classList.toggle("is-open", open);
+    });
+  });
 }
 
 /* --------------------------------------------------------------------------
@@ -1194,7 +1277,7 @@ function closeTooltipsOnOutsideClick() {
 function initPrint(contact) {
   // "Save as PDF" names the file after the page title, so the title carries
   // the report's name for the length of the print.
-  const name = (contact?.name || "").trim();
+  const name = (contact?.organization || "").trim();
   const reportTitle = name
     ? `Maximo Growth Readiness Report - ${name}`
     : "Maximo Growth Readiness Report";
@@ -1314,9 +1397,9 @@ function loadStoredResponses() {
    prints. */
 function sampleResponses() {
   const answers = {
-    __facilitator_name: MOCK_RESULT.contact.facilitator,
-    __contact_name: MOCK_RESULT.contact.name,
     __contact_organization: MOCK_RESULT.contact.organization,
+    __contact_industry: MOCK_RESULT.contact.industry,
+    __facilitator_name: MOCK_RESULT.contact.facilitator,
   };
   // milestone-group pattern cycles through met/unmet/unknown column slugs.
   // usage-group (and any future matrix type) cycles through its own column
@@ -1360,9 +1443,9 @@ const SESSION_DETAILS_PAGE = {
     id: "grp-details",
     label: "Session details",
     questions: [
+      { id: "__contact_organization", type: "text", title: "Company" },
+      { id: "__contact_industry", type: "text", title: "Industry" },
       { id: "__facilitator_name", type: "text", title: "Facilitator’s name" },
-      { id: "__contact_name", type: "text", title: "Customer’s name" },
-      { id: "__contact_organization", type: "text", title: "Organization" },
     ],
   }],
 };
@@ -1412,10 +1495,9 @@ function renderAnswer(q, answer) {
 function contactLines(contact) {
   if (!contact) return "";
   const lines = [
-    contact.facilitator && `Facilitator’s name: <strong>${escHtml(contact.facilitator)}</strong>`,
-    contact.name && `Customer’s name: <strong>${escHtml(contact.name)}</strong>`,
-    contact.organization && `Organization: <strong>${escHtml(contact.organization)}</strong>`,
+    contact.organization && `Company: <strong>${escHtml(contact.organization)}</strong>`,
     contact.industry && `Industry: <strong>${escHtml(contact.industry)}</strong>`,
+    contact.facilitator && `Facilitator’s name: <strong>${escHtml(contact.facilitator)}</strong>`,
   ].filter(Boolean);
   return lines.length ? `<p>${lines.join("<br>")}</p>` : "";
 }
@@ -1748,6 +1830,8 @@ async function init(injectedResult) {
     }
   }
 
+  ensureCustomerId(result);
+
   // Track report view. Demo/mock reports are labelled so they can be filtered
   // out of completion counts in the Vercel Analytics dashboard.
   const isDemoReport = result === MOCK_RESULT || !!result._demo;
@@ -1762,6 +1846,7 @@ async function init(injectedResult) {
 
   // Render all sections
   renderSidebarMeta(result.contact);
+  renderPrintFooter(result.contact);
   renderMaturityBanner(result);
   renderDimensionMeters(result.dimensions);
   renderEstablishedPractices(result.establishedMilestoneIds || []);
@@ -1783,7 +1868,7 @@ async function init(injectedResult) {
 /* --------------------------------------------------------------------------
    Seller email — plain-text body builder
    --------------------------------------------------------------------------
-   Builds the full email body that opens when a user clicks "Talk to a seller".
+   Builds the full email body that opens when a user clicks "Talk to an expert".
    Two parts:
      1. A short intro note with the key scores.
      2. A separator then every assessment question + answer in order, so the
@@ -1833,8 +1918,7 @@ function buildSellerEmailText(result, stored) {
   const m = result.maturity || {};
 
   // ── 1. Intro note ────────────────────────────────────────────────────────
-  const namePart  = c.name         ? c.name                                  : "A customer";
-  const orgPart   = c.organization ? ` from ${c.organization}`               : "";
+  const namePart  = c.organization ? c.organization                          : "A customer";
   const indPart   = c.industry     ? ` (${c.industry})`                      : "";
   const scoreLine = m.score != null
     ? `Overall Value capture score: ${m.score}/100 — Level ${m.level ?? ""}: ${m.levelLabel ?? ""}`
@@ -1845,13 +1929,15 @@ function buildSellerEmailText(result, stored) {
     ? `FSM current stage:      ${result.fsm.currentStage.label}`             : "";
   const facilLine = c.facilitator
     ? `Facilitator:            ${c.facilitator}`                             : "";
+  const idLine    = c.customerId
+    ? `Customer ID:            ${c.customerId}`                              : "";
 
   const intro = [
     "Hi,",
     "",
-    `${namePart}${orgPart}${indPart} has just completed the MAS Growth Readiness Assessment and would like to talk to a seller about next steps.`,
+    `${namePart}${indPart} has just completed the MAS Growth Readiness Assessment and would like to talk to an expert about next steps.`,
     "",
-    ...[facilLine, scoreLine, apmLine, fsmLine].filter(Boolean),
+    ...[idLine, facilLine, scoreLine, apmLine, fsmLine].filter(Boolean),
   ].join("\n");
 
   // ── 2. Responses section ─────────────────────────────────────────────────
@@ -1872,10 +1958,10 @@ function buildSellerEmailText(result, stored) {
     : submitted ? `Submitted: ${submitted}` : "";
 
   const contactBlock = [
-    c.facilitator  ? `Facilitator:  ${c.facilitator}`  : "",
-    c.name         ? `Customer:     ${c.name}`          : "",
-    c.organization ? `Organization: ${c.organization}`  : "",
+    c.customerId   ? `Customer ID:  ${c.customerId}`   : "",
+    c.organization ? `Company:      ${c.organization}`  : "",
     c.industry     ? `Industry:     ${c.industry}`      : "",
+    c.facilitator  ? `Facilitator:  ${c.facilitator}`  : "",
     provenance,
   ].filter(Boolean).join("\n");
 
@@ -1916,7 +2002,7 @@ function buildSellerEmailText(result, stored) {
 }
 
 /**
- * Wire all "Talk to a seller" and "Schedule an IBM review" buttons.
+ * Wire all "Talk to an expert" and "Schedule an IBM review" buttons.
  * On click, opens a mailto: with the plain-text email body pre-filled.
  *
  * @param {object} result  - scoring result
@@ -1931,7 +2017,7 @@ function wireSellerButtons(result) {
   };
 
   const body    = buildSellerEmailText(result, stored);
-  const subject = encodeURIComponent("MAS Growth Readiness Assessment — talk to a seller");
+  const subject = encodeURIComponent("MAS Growth Readiness Assessment — talk to an expert");
   const href    = `mailto:${SELLER_EMAIL}?subject=${subject}&body=${encodeURIComponent(body)}`;
 
   [

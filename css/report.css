@@ -257,13 +257,12 @@ cds-menu-item::part(list-item) {
 }
 
 .report-eyebrow {
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: 11px;
-  line-height: 1.6;
-  letter-spacing: 1.76px;
-  text-transform: uppercase;
-  color: var(--page-blue);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.29;
+  letter-spacing: 0.16px;
+  color: var(--cds-text-secondary);
   white-space: nowrap;
   margin: 0;
 }
@@ -727,6 +726,15 @@ cds-menu-item::part(list-item) {
   letter-spacing: .16px;
   white-space: nowrap;
 }
+/* Current / target labels render as white tags with dark text */
+.stage-card--current .stage-card__label,
+.stage-card--target .stage-card__label {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 24px;
+  background: #fff;
+  color: #161616;
+}
 .stage-icon {
   display: block;
   flex: 0 0 16px;
@@ -963,6 +971,23 @@ cds-menu-item::part(list-item) {
   flex-direction: column;
   /* 32 + 110 (Step line + 4 description lines) + 48 + 22 + 32 = 244, the mock's card height */
   gap: 48px;
+  transition: background-color 0.11s cubic-bezier(0.2, 0, 0.38, 0.9);
+}
+
+/* Hover / pressed: the whole card follows its toggle, so the header reads as
+   one clickable surface. Hover only on devices that can hover, so touch
+   screens do not keep a stuck highlight after a tap. */
+@media (hover: hover) {
+  .action-hero-card:has(.action-step__toggle:hover) {
+    background: var(--cds-button-primary-hover, #0050e6);
+  }
+}
+.action-hero-card:has(.action-step__toggle:active) {
+  background: var(--cds-button-primary-active, #002d9c);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action-hero-card { transition: none; }
 }
 
 /* Label above ranks 2 and 3 (mock: 14px semibold, 14px clear of the card). */
@@ -982,6 +1007,104 @@ cds-menu-item::part(list-item) {
   align-items: flex-start;
 }
 
+/* One accordion per step: the card header is the toggle button. */
+.action-step {
+  display: flex;
+  flex-direction: column;
+}
+
+.action-step__toggle {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.action-step__toggle:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 6px;
+}
+
+/* "View summary" — drawn to match a Carbon large tertiary button (inverse, on
+   the blue card). It is a span inside the header <button>, not a second
+   control: the whole header stays one click target and one tab stop, and
+   hovering anywhere on it lights the button. */
+.action-step__cta {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid #fff;
+  color: #fff;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 18px;
+  letter-spacing: 0.16px;
+  white-space: nowrap;
+  transition: background-color 0.11s cubic-bezier(0.2, 0, 0.38, 0.9),
+              color 0.11s cubic-bezier(0.2, 0, 0.38, 0.9);
+}
+
+@media (hover: hover) {
+  .action-step__toggle:hover .action-step__cta {
+    background: #fff;
+    color: var(--cds-button-primary, #0f62fe);
+  }
+}
+
+.action-step__toggle:active .action-step__cta {
+  background: #e8e8e8;
+  color: var(--cds-button-primary, #0f62fe);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action-step__cta { transition: none; }
+}
+
+/* Phones: the button drops under the step text rather than squeezing it. */
+@media (max-width: 671px) {
+  .action-hero-card__header { flex-wrap: wrap; }
+  .action-step__cta { margin-left: 0; width: 100%; }
+}
+
+/* Collapsible panel: grid rows animate 0fr -> 1fr, which gives a smooth
+   height transition to the content's natural height. The details card sits
+   flush against the header card. */
+.action-step__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.25s cubic-bezier(0.2, 0, 0.38, 0.9),
+              visibility 0s linear 0.25s;
+}
+
+.action-step.is-open > .action-step__panel {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition: grid-template-rows 0.25s cubic-bezier(0.2, 0, 0.38, 0.9),
+              visibility 0s;
+}
+
+.action-step__panel-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action-step__panel,
+  .action-step.is-open > .action-step__panel { transition: none; }
+}
+
 .action-hero-card__icon {
   width: 32px;
   height: 32px;
@@ -990,6 +1113,7 @@ cds-menu-item::part(list-item) {
 }
 
 .action-hero-card__step-text {
+  display: block;
   font-size: 16px;
   line-height: 22px;
   color: #fff;
@@ -1302,8 +1426,6 @@ cds-menu-item::part(list-item) {
      the "Next steps" label). */
   row-gap: 16px;
 }
-
-#action-plan-container > .action-details-card { margin-top: 16px; }
 
 /* --------------------------------------------------------------------------
    Roadmap table
@@ -2152,6 +2274,10 @@ html, body { overflow-x: clip; }
 .dl-menu__item:disabled { color: var(--cds-text-disabled, #8d8d8d); cursor: not-allowed; }
 
 
+/* Customer ID footer — print only (see @media print below). */
+.print-footer { display: none; }
+
+
 @media print {
   /* Each assessment page is one section of the document and is short enough to
      fit a sheet, so it moves whole rather than starting at the foot of one
@@ -2201,6 +2327,8 @@ html, body { overflow-x: clip; }
 
   /* ── 3. Interaction-only furniture ───────────────────────────────────── */
   .report-mobile-nav,
+  .compare-view,
+  .compare-config-panel,
   .report-hero,
   .report-nav,
   .report-sidebar__actions,
@@ -2209,6 +2337,7 @@ html, body { overflow-x: clip; }
   .ep-tab-list,
   .report-info-btn,
   .stage-card__toggle,
+  .action-step__cta,
   .stage-card__compact-toggle,
   .stage-card__compact,
   .bonus-resource__action cds-button,
@@ -2313,6 +2442,9 @@ html, body { overflow-x: clip; }
   .expansion-value,
   .potential-outcomes,
   .expansion-products,
+  .action-step,
+  .action-step__panel,
+  .action-step__panel-inner,
   .action-details-card,
   .action-details-section,
   .remediation-steps,
@@ -2346,7 +2478,28 @@ html, body { overflow-x: clip; }
   .remediation-steps > * + * { margin-top: 16px; }
   .remediation-step > * + * { margin-top: 6px; }
 
-  .action-hero-card > * + * { margin-top: 40px; }
+  /* A step header is never left alone at the foot of a page: it stays with
+     the start of its details. */
+  .action-hero-card { break-after: avoid; }
+
+  /* Every step prints with its details, so the cards are compacted to keep
+     the action plan on two pages. */
+  .action-hero-card { padding: 14px 18px; }
+  .action-hero-card > * + * { margin-top: 10px; }
+  /* Collapsed panels still print: undo the animation state. */
+  .action-step__panel,
+  .action-step.is-open > .action-step__panel {
+    display: block !important;
+    visibility: visible;
+    transition: none;
+  }
+  .action-step__panel-inner { overflow: visible; }
+  .action-step .action-details-card { padding: 12px 18px; }
+  .action-details-card > * + * { margin-top: 10px; }
+  .action-details-section > * + * { margin-top: 6px; }
+  .remediation-steps > * + * { margin-top: 8px; }
+  .remediation-step > * + * { margin-top: 4px; }
+  .action-plan__next-label { margin-top: 12px; }
 
   .bonus-resource > * + * { margin-top: 28px; }
 
@@ -2603,6 +2756,9 @@ html, body { overflow-x: clip; }
      has run, which would show every bar empty. */
   .meter__bar {
     transition: none !important;
+    /* The bar is only given a width when it scrolls into view on screen, so a
+       print would otherwise show empty tracks. Take it from the score instead. */
+    width: calc(var(--score, 0) * 1%) !important;
   }
 
   /* Links print as plain text — a PDF cannot follow them. */
@@ -2612,8 +2768,26 @@ html, body { overflow-x: clip; }
   }
 
   /* ── Download responses: the page prints the answers and nothing else ── */
-  html.is-printing-responses .report-page > :not(.responses-doc) {
+  html.is-printing-responses .report-page > :not(.responses-doc):not(.print-footer) {
     display: none !important;
+  }
+
+  /* ── Customer ID footer ───────────────────────────────────────────────
+     A fixed element repeats at the foot of every printed page, so the ID is
+     on each sheet of both PDFs. Small and muted — a reference, not content. */
+  .print-footer {
+    display: block;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding-top: 4px;
+    font-size: 8px;
+    line-height: 12px;
+    letter-spacing: .32px;
+    text-align: right;
+    color: #6f6f6f;
+    background: #fff;
   }
 
   /* Same print scale as the report, so the two PDFs share one type size. */

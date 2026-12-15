@@ -32,8 +32,8 @@ Consequence: **the self-serve HTML file only gets Autotrack click data.** Anythi
 Fix these before adding anything new. They corrupt the numbers we would build on.
 
 1. **`assessment_exit` can double-fire.** `js/app.js` registers both `pagehide` and `visibilitychange → hidden`. The comment says "once per tab" but there is no guard. Switching tabs and then closing the tab fires it twice. Drop-off counts will be inflated.
-2. **`assessment_exit` ignores page 0.** `trackExit` returns when `state.page === 0`. Page 0 is the "Session details" form (facilitator, customer, organization), and the first real step. Abandonment on it is invisible.
-3. **Industry is never captured.** `app.js` reads `answers["__contact_industry"]` and `scoring.js` reads the same key, but `DETAILS_PAGE` in `app.js` only defines `__facilitator_name`, `__contact_name`, `__contact_organization`, and `data/assessment.js` has no such question. So `assessment_submitted` and `report_viewed` never carry `industry`. Either add the field, or remove the dead reads and drop "completion by industry" from the goals.
+2. **`assessment_exit` ignores page 0.** `trackExit` returns when `state.page === 0`. Page 0 is the "Session details" form (facilitator, company, industry), and the first real step. Abandonment on it is invisible.
+3. **Industry capture (fixed).** `DETAILS_PAGE` in `app.js` now defines `__contact_industry` (a required select, after Company), so `assessment_submitted` and `report_viewed` carry `industry`. Customer name (`__contact_name`) is no longer collected.
 4. **Page identifiers are bare integers.** `assessment_page_advance {page: 3}` breaks if page order changes in the workbook. Pages have stable titles/IDs in `data/assessment.js`; use those.
 5. **`docs/autotrack-ids.md` is out of date.**
    - Mobile nav and footer download items are plain `<button>`s with IDs `report__btn--download-pdf-*` / `report__btn--download-responses-*`, not `report__menu-item--*` as documented.
@@ -46,7 +46,7 @@ Fix these before adding anything new. They corrupt the numbers we would build on
 
 - **What the Autotrack payload contains** (event name, whether it captures element text, input values, page URL, a session/anonymous ID, whether extra `data-*` attributes are forwarded). The registry says it produces a `UI Interaction` event with an `autotrack-id` property. I could not find public documentation to confirm more. **Confirm with the Carbon Autotrack team before relying on anything beyond the ID.**
 - **Whether Autotrack is wired to Segment → Amplitude for this property.** `autotrack-ids.md` assumes Amplitude and Segment. Confirm the source/write key and the destination.
-- **Whether text-input interactions capture values.** The three details fields hold names and an organization. If Autotrack captures `value`, that is PII leaving the browser. Must be confirmed (see 6.1).
+- **Whether text-input interactions capture values.** The details fields hold a facilitator's name and a company. If Autotrack captures `value`, that is PII leaving the browser. Must be confirmed (see 6.1).
 
 ---
 
@@ -328,8 +328,8 @@ Add `share_modal_shown` so the modal's own conversion (shown → send / cancel /
 
 ### 6.1 Personal data
 
-- Details-page inputs hold **a person's name, a facilitator's name, and an organization**. Confirm that Autotrack does not capture `value` or element text for `cds-text-input`. If it does, remove `data-autotrack-id` from those three inputs and track the page through `assessment_page_viewed` instead.
-- Never send: free-text feedback comments, names, organization, email body, or any answer text.
+- Details-page inputs hold **a facilitator's name and a company**. Confirm that Autotrack does not capture `value` or element text for `cds-text-input`. If it does, remove `data-autotrack-id` from those inputs and track the page through `assessment_page_viewed` instead.
+- Never send: free-text feedback comments, names, company, email body, or any answer text.
 - `mailto:` bodies contain full responses. Analytics must record only that the click happened, never the body.
 - Confirm consent and cookie requirements for `s81c.com` Autotrack and Vercel Analytics. The seller page footer has a "Cookie Preferences" link (`href="#"`), and the tool has none. Check whether this property needs a consent gate.
 

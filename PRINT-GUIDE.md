@@ -92,7 +92,7 @@ This is what makes the PDF feel designed. Three kinds of rule, applied deliberat
 ## 7. File name and cover details
 
 - **The PDF file name comes from `document.title`.** Set it when printing starts and restore it on `afterprint`. Pattern: `Maximo Growth Readiness Report - {Customer's name}`.
-- The cover block shows the session details **in the same order and with the same labels as the form**: Facilitator's name, Customer's name, Organization. Print only lines that have a value — a label with nothing after it reads as a fault on paper.
+- The cover block shows the session details **in the same order and with the same labels as the form**: Company, Industry, Facilitator’s name. Print only lines that have a value — a label with nothing after it reads as a fault on paper.
 
 ## 8. A second PDF from the same page
 

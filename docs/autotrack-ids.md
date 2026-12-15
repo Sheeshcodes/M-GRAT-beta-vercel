@@ -46,9 +46,9 @@ These are rendered by `textFieldTemplate()` for the three hardcoded fields on th
 
 | ID | Element | Field |
 |---|---|---|
+| `assessment__text-input--__contact_organization` | `cds-text-input` | Company |
+| `assessment__select--__contact_industry` | `cds-select` | Industry |
 | `assessment__text-input--__facilitator_name` | `cds-text-input` | Facilitator's name |
-| `assessment__text-input--__contact_name` | `cds-text-input` | Customer's name |
-| `assessment__text-input--__contact_organization` | `cds-text-input` | Organization |
 
 ### Question Controls (dynamic — IDs derived from workbook data)
 
@@ -102,6 +102,18 @@ Three instances of the same CTA exist across the report layout. The suffix ident
 | `report__btn--download-checklist` | `cds-button` — Download checklist | Resources section (disabled, coming soon) |
 | `report__btn--download-responses` | `cds-button` — Download responses | Resources section (dynamic) |
 
+### Action Plan Steps
+
+The three recommended steps share one accordion. The toggle is the step's header `<button>`; the number is the step rank, zero-padded.
+
+| ID | Element | Notes |
+|---|---|---|
+| `report__btn--action-step-toggle-01` | `<button>` — Step 01 header | Open by default; click collapses/expands the details |
+| `report__btn--action-step-toggle-02` | `<button>` — Step 02 header | Collapsed by default |
+| `report__btn--action-step-toggle-03` | `<button>` — Step 03 header | Collapsed by default |
+
+Each event is a toggle, so the click does not say whether the step was opened or closed. Read the step's `aria-expanded` state if that distinction is needed.
+
 ### Additional Resources
 
 | ID | Element | Notes |
@@ -134,3 +146,4 @@ Autotrack fires a `UI Interaction` event for each `data-autotrack-id` click. Sug
 | Feedback rate (any) | `autotrack-id` starts with `report__feedback-btn` |
 | Feedback negative rate | `report__feedback-btn--no` |
 | Maturity map click-through | `autotrack-id` contains `maturity-map` |
+| Action-step detail engagement | `autotrack-id` starts with `report__btn--action-step-toggle` |

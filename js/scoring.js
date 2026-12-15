@@ -477,7 +477,6 @@ export async function score(answers, assessment) {
 
   return {
     contact: {
-      name:         answers["__contact_name"]         || "",
       organization: answers["__contact_organization"] || "",
       facilitator:  answers["__facilitator_name"]     || "",
       industry:     answers["__contact_industry"]     || "",

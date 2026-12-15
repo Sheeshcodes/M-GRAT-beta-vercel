@@ -213,13 +213,12 @@ p { margin: 0; }
   gap: 16px;
 }
 .divider__label {
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: 11px;
-  line-height: 17.6px;
-  letter-spacing: 1.76px;
-  text-transform: uppercase;
-  color: var(--page-blue);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 18px;
+  letter-spacing: 0.16px;
+  color: var(--cds-text-secondary);
   white-space: nowrap;
 }
 .divider__rule { flex: 1 1 auto; height: 1px; background: var(--page-rule); }
@@ -244,16 +243,26 @@ p { margin: 0; }
 .question__optional {
   display: inline-block;
   margin: 6px 0 0 9px;
-  padding: 3px 7px;
-  background: var(--page-chip);
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: 10px;
-  line-height: 13.2px;
-  letter-spacing: 1.1px;
-  text-transform: uppercase;
-  color: #8d8d8d;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 18px;
+  letter-spacing: 0.16px;
+  color: var(--cds-text-secondary);
 }
+
+/* Session details fields: the (Optional) chip sits beside the title instead of
+   under it. Spacing is the same for every field: 12px from a title to its
+   input, 28px from one field to the next title. */
+.question--field .question__title-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+}
+.question--field .question__optional { margin: 0; }
+.question--field .text-field { padding-top: 12px; }
+.question--field + .question--field { padding-top: 28px; }
 
 /* Question guidance (toggletip) ---------------------------------------- */
 .q-info {
@@ -618,10 +627,10 @@ p { margin: 0; }
   gap: 4px;
 }
 .rep-meta-field label {
-  font-size: 11px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 400;
   color: var(--cds-text-secondary);
-  text-transform: uppercase;
+  letter-spacing: 0.16px;
 }
 .rep-meta-field input {
   font-family: var(--font-sans);
@@ -682,11 +691,10 @@ p { margin: 0; }
   padding: 32px 24px;
 }
 .index-card__label {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 400;
   color: var(--cds-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.16px;
 }
 .index-card__value {
   font-size: 48px;
@@ -720,12 +728,11 @@ p { margin: 0; }
   border-left: 4px solid #0043ce;
 }
 .seller-intel__title {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #0043ce;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--cds-text-secondary);
   margin: 0 0 4px;
+  letter-spacing: 0.16px;
 }
 .seller-intel__note {
   font-size: 11px;
@@ -740,10 +747,10 @@ p { margin: 0; }
   margin-bottom: 8px;
 }
 .seller-intel__label {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--cds-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-weight: 400;
+  letter-spacing: 0.16px;
 }
 .seller-intel__value {
   font-size: 20px;
@@ -868,11 +875,11 @@ p { margin: 0; }
   margin-bottom: 24px;
 }
 .str-card__signals-title {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 400;
   color: var(--cds-text-secondary);
   margin-bottom: 12px;
+  letter-spacing: 0.16px;
 }
 .str-card__signals-list {
   margin: 0 0 24px;
@@ -1006,11 +1013,11 @@ p { margin: 0; }
   gap: 32px;
 }
 .st-detail__heading {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 400;
   color: var(--cds-text-secondary);
   margin: 0 0 8px;
+  letter-spacing: 0.16px;
 }
 .st-detail__desc {
   font-size: 13px;
@@ -1104,11 +1111,11 @@ p { margin: 0; }
   gap: 32px;
 }
 .hero-action__section-title {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 400;
   color: var(--cds-text-secondary);
   margin-bottom: 8px;
+  letter-spacing: 0.16px;
 }
 .hero-action__value-desc {
   font-size: 13px;
@@ -1163,12 +1170,11 @@ p { margin: 0; }
   margin-top: 32px;
 }
 .secondary-title {
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 400;
   color: var(--cds-text-secondary);
   margin-bottom: 12px;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.16px;
 }
 .secondary-actions {
   display: flex;
@@ -1257,11 +1263,11 @@ p { margin: 0; }
   gap: 24px;
 }
 .sec-accordion__heading {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 400;
   color: var(--cds-text-secondary);
   margin-bottom: 6px;
+  letter-spacing: 0.16px;
 }
 .sec-accordion__val p {
   font-size: 13px;
@@ -1326,13 +1332,13 @@ p { margin: 0; }
   margin-bottom: 0;
 }
 .rm-stage-title {
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  color: var(--cds-button-primary);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--cds-text-secondary);
   border-bottom: 2px solid var(--cds-border-subtle);
   padding-bottom: 6px;
   margin-bottom: 12px;
+  letter-spacing: 0.16px;
 }
 .rm-stage-rows {
   display: flex;
@@ -1506,12 +1512,11 @@ p { margin: 0; }
   display: none;
 }
 .cta-followup__title {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 400;
   color: #ffffff;
   margin: 0 0 6px;
+  letter-spacing: 0.16px;
 }
 .cta-followup__desc {
   font-size: 13px;
@@ -1613,11 +1618,11 @@ p { margin: 0; }
   padding-left: 12px;
 }
 .ans-section__title {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 400;
   color: var(--cds-text-secondary);
   margin-bottom: 12px;
+  letter-spacing: 0.16px;
 }
 .ans-item {
   margin-bottom: 12px;

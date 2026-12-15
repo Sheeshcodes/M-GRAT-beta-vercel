@@ -18,3 +18,11 @@ __pycache__/
 
 # Graphify output
 graphify-out/
+
+# Local-only annotation tooling (Agentation)
+dev/
+
+# Private keys and Office lock files must never be committed
+*.private.pem
+test-key.pem
+~$*

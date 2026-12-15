@@ -270,7 +270,7 @@
         <div class="tile">
           <span class="tile-k">Seller contact initiated</span>
           <div class="tile-v" id="t-contact">—</div>
-          <div class="tile-d" id="t-contact-d">Of completions, clicked Talk to a seller</div>
+          <div class="tile-d" id="t-contact-d">Of completions, clicked Talk to an expert</div>
         </div>
         <div class="tile">
           <span class="tile-k">Helpful feedback</span>
@@ -406,7 +406,7 @@
           <div class="surface-hd">
             <div>
               <h3>Industry breakdown</h3>
-              <p class="t-helper">Completions ÷ starts per industry. Requires __contact_industry to be collected on the session details page.</p>
+              <p class="t-helper">Completions ÷ starts per industry, from the Industry field on the session details page.</p>
             </div>
           </div>
           <div class="surface-bd" id="industry-list">
@@ -449,12 +449,17 @@ const DEMO = {
     { page: 6, label: "Growth appetite",             n: 2 },
   ],
   byIndustry: [
-    { industry: "Utilities & Energy",      started: 18, done: 9  },
-    { industry: "Manufacturing",           started: 14, done: 5  },
-    { industry: "Transportation & Logistics", started: 11, done: 4 },
-    { industry: "Oil & Gas / Petrochemical",  started: 9,  done: 4 },
-    { industry: "Mining & Metals",         started: 7,  done: 3  },
-    { industry: "Other / Not specified",   started: 4,  done: 6  },
+    { industry: "Utilities & Energy",            started: 14, done: 7 },
+    { industry: "Manufacturing",                 started: 11, done: 5 },
+    { industry: "Transportation & Logistics",    started: 8,  done: 4 },
+    { industry: "Oil & Gas / Petrochemical",     started: 7,  done: 3 },
+    { industry: "Mining & Metals",               started: 5,  done: 3 },
+    { industry: "Aviation",                      started: 4,  done: 2 },
+    { industry: "Nuclear",                       started: 4,  done: 2 },
+    { industry: "Life Sciences / Pharmaceutical",started: 3,  done: 1 },
+    { industry: "Public Sector / Government",    started: 3,  done: 1 },
+    { industry: "Facilities & Real Estate",      started: 2,  done: 1 },
+    { industry: "Other",                         started: 2,  done: 2 },
   ],
   scoreDistribution: [
     { range: "0–19",   n: 2  },
@@ -504,7 +509,7 @@ function render(d) {
   $('#t-contact').textContent = d.sellerContact;
   $('#t-contact-d').textContent = feedbackTotal
     ? `${followRate}% of completions`
-    : 'Of completions, clicked Talk to a seller';
+    : 'Of completions, clicked Talk to an expert';
   $('#t-helpful').textContent = d.feedbackYes;
   $('#t-helpful-d').textContent = feedbackTotal
     ? `${helpfulRate}% of ${feedbackTotal} responses`
@@ -589,7 +594,7 @@ function render(d) {
   const maxInd = Math.max(...d.byIndustry.map(r => r.started), 1);
   let indHtml = '';
   if (!d.byIndustry.length) {
-    indHtml = '<p style="font-size:13px;color:var(--g60)">No industry data yet. The __contact_industry field needs to be added to the session details page.</p>';
+    indHtml = '<p style="font-size:13px;color:var(--g60)">No industry data yet. It fills in as people complete the session details page.</p>';
   } else {
     d.byIndustry.forEach(r => {
       const rate = pc(r.done, r.started);

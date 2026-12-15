@@ -174,12 +174,47 @@ const textFieldTemplate = (q) => `
     ></cds-text-input>
   </div>`;
 
+// Fixed list for the session details page. The label is stored as the answer so
+// it reads the same in the report, the exports and the by-industry analytics.
+const INDUSTRIES = [
+  "Utilities & Energy",
+  "Manufacturing",
+  "Transportation & Logistics",
+  "Oil & Gas / Petrochemical",
+  "Mining & Metals",
+  "Aviation",
+  "Nuclear",
+  "Life Sciences / Pharmaceutical",
+  "Public Sector / Government",
+  "Facilities & Real Estate",
+  "Other",
+];
+
+const selectFieldTemplate = (q) => `
+  <div class="text-field" data-question="${q.id}" data-type="select" ${q.required ? "data-required" : ""}>
+    <cds-select
+      id="field-${q.id}"
+      data-text-answer="${q.id}"
+      label-text="${escapeHtml(q.title ?? "")}"
+      hide-label
+      placeholder="${escapeHtml(q.placeholder ?? "")}"
+      value="${escapeHtml(state.answers[q.id] ?? "")}"
+      invalid-text="${escapeHtml(q.error ?? "Select an option to continue")}"
+      data-autotrack-id="assessment__select--${q.id}"
+      ${q.required ? 'required' : ""}
+    >
+      ${q.options.map((o) => `<cds-select-item value="${escapeHtml(o)}">${escapeHtml(o)}</cds-select-item>`).join("")}
+    </cds-select>
+  </div>`;
+
 const questionTemplate = (q) => {
   const body =
     q.type === "matrix" ? matrixTemplate(q) :
     q.type === "text" ? textFieldTemplate(q) :
+    q.type === "select" ? selectFieldTemplate(q) :
     tilesTemplate(q);
-  return `<div class="question" data-question-wrap="${q.id}">${questionHeadTemplate(q)}${body}</div>`;
+  const isField = q.type === "text" || q.type === "select";
+  return `<div class="question${isField ? " question--field" : ""}" data-question-wrap="${q.id}">${questionHeadTemplate(q)}${body}</div>`;
 };
 
 const sectionTemplate = (s) => `
@@ -195,7 +230,7 @@ const sectionTemplate = (s) => `
    Session details — the page before the questions. Not part of the binder,
    so it lives here rather than in data/assessment.js. The answers ride along
    with the rest under reserved "__" keys that scoring.js reads for the report;
-   report.js lists the same three fields, in the same order, for the exports.
+   report.js lists the same fields, in the same order, for the exports.
    ---------------------------------------------------------------------- */
 const DETAILS_PAGE = {
   id: "details",
@@ -205,9 +240,9 @@ const DETAILS_PAGE = {
       id: "grp-details",
       label: "Session details",
       questions: [
-        { id: "__facilitator_name", type: "text", required: true, title: "Facilitator’s name", placeholder: "e.g. Jane Smith", autocomplete: "name", error: "Enter the facilitator’s name to continue" },
-        { id: "__contact_name", type: "text", required: true, title: "Customer’s name", placeholder: "e.g. John Doe", autocomplete: "off", error: "Enter the customer’s name to continue" },
-        { id: "__contact_organization", type: "text", required: true, title: "Organization", placeholder: "e.g. Acme Utilities", autocomplete: "organization", error: "Enter the organization to continue" },
+        { id: "__contact_organization", type: "text", required: true, title: "Company", placeholder: "e.g. Acme Utilities", autocomplete: "organization", error: "Enter the company to continue" },
+        { id: "__contact_industry", type: "select", required: true, title: "Industry", placeholder: "Select an industry", options: INDUSTRIES, error: "Select an industry to continue" },
+        { id: "__facilitator_name", type: "text", title: "Facilitator’s name", placeholder: "e.g. Jane Smith", autocomplete: "name" },
       ],
     },
   ],
@@ -312,7 +347,7 @@ const syncTiles = (group) => {
 
 const setInvalid = (el, invalid) => {
   el.classList.toggle("is-invalid", invalid);
-  el.querySelectorAll("cds-text-input, cds-radio-button, cds-checkbox").forEach((c) => {
+  el.querySelectorAll("cds-text-input, cds-select, cds-radio-button, cds-checkbox").forEach((c) => {
     c.invalid = invalid;
   });
 };
@@ -345,6 +380,16 @@ els.sections.addEventListener("input", (event) => {
   if (!id) return;
   state.answers[id] = (event.target.value ?? "").trim();
   const field = event.target.closest(".text-field");
+  if (field?.classList.contains("is-invalid") && state.answers[id]) setInvalid(field, false);
+  if (!findFirstInvalid(false)) els.formError.hidden = true;
+});
+
+// Same for the industry <cds-select>; it also announces its choice in its own event.
+els.sections.addEventListener("cds-select-selected", (event) => {
+  const field = event.target.closest?.(".text-field");
+  const id = event.target?.dataset?.textAnswer;
+  if (!id) return;
+  state.answers[id] = (event.detail?.value ?? event.target.value ?? "").trim();
   if (field?.classList.contains("is-invalid") && state.answers[id]) setInvalid(field, false);
   if (!findFirstInvalid(false)) els.formError.hidden = true;
 });
@@ -395,6 +440,35 @@ document.addEventListener("pointerdown", (event) => {
   });
 });
 
+// Guidance opens on hover for a mouse; touch and keyboard keep Carbon's own
+// click/Enter toggle. The panel lives inside the toggletip, so pointerleave on it
+// covers both the (i) button and the open panel; the short delay bridges the gap
+// between them. A mouse click on the button would otherwise toggle the
+// hover-opened panel shut, so mouse clicks are swallowed before they reach it.
+const guidanceCloseTimers = new WeakMap();
+const guidanceTip = (event) => event.target.closest?.(".q-info")?.querySelector("cds-toggletip");
+
+document.addEventListener("pointerenter", (event) => {
+  if (event.pointerType !== "mouse") return;
+  const tip = guidanceTip(event);
+  if (!tip) return;
+  clearTimeout(guidanceCloseTimers.get(tip));
+  tip.open = true;
+}, true);
+
+document.addEventListener("pointerleave", (event) => {
+  if (event.pointerType !== "mouse") return;
+  const tip = guidanceTip(event);
+  if (!tip) return;
+  guidanceCloseTimers.set(tip, setTimeout(() => { tip.open = false; }, 150));
+}, true);
+document.addEventListener("click", (event) => {
+  if (event.pointerType !== "mouse") return;
+  if (!event.composedPath().some((n) => n.classList?.contains("q-info"))) return;
+  event.stopPropagation();
+}, true);
+
+
 // Whole-tile click: forward to the control's own <input> so the component runs
 // its normal logic (radio group exclusivity, events, focus) instead of us
 // poking `checked` from the outside.
@@ -432,6 +506,7 @@ const isAnswered = (q) => {
     case "radio":
       return a != null;
     case "text":
+    case "select":
       return typeof a === "string" && a.trim() !== "";
     default:
       return true;
@@ -482,7 +557,7 @@ const handleNext = (event) => {
   if (firstInvalid) {
     els.formError.hidden = false;
     firstInvalid.scrollIntoView({ behavior: "smooth", block: "center" });
-    firstInvalid.querySelector("cds-radio-button, cds-checkbox, cds-text-input, input")?.focus();
+    firstInvalid.querySelector("cds-radio-button, cds-checkbox, cds-text-input, cds-select, input")?.focus();
     return;
   }
   if (state.page === pages.length - 1) {
@@ -499,7 +574,7 @@ const handleNext = (event) => {
       // storage unavailable — the report simply leaves "Download responses" off
     }
     // Track submission with industry for completion-by-industry breakdown.
-    // __contact_industry is set on the session details page (scoring.js line ~483).
+    // __contact_industry is set on the session details page (DETAILS_PAGE above).
     const industry = answers["__contact_industry"] ?? null;
     window.va?.("event", { name: "assessment_submitted", ...(industry && { data: { industry } }) });
     // Run scoring engine and redirect to report page

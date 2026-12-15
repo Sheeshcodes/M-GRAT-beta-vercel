@@ -10,7 +10,9 @@ import html as html_lib
 import json
 import os
 import re
+import ssl
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Match
@@ -308,9 +310,9 @@ def extract_report_body(report_html: str) -> str:
 
 
 def remove_seller_buttons(html_content: str) -> str:
-    """Strip 'Talk to a seller' CTA buttons from standalone report shell."""
+    """Strip 'Talk to an expert' CTA buttons from standalone report shell."""
     return re.sub(
-        r"<cds-button[^>]*>\s*Talk to a seller.*?</cds-button>",
+        r"<cds-button[^>]*>\s*Talk to an expert.*?</cds-button>",
         "",
         html_content,
         flags=re.DOTALL,
@@ -320,8 +322,15 @@ def remove_seller_buttons(html_content: str) -> str:
 def fetch_url_bytes(url: str) -> bytes:
     """Download resource from URL using customized User-Agent."""
     req = urllib.request.Request(url, headers={"User-Agent": FETCH_USER_AGENT})
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return resp.read()
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return resp.read()
+    except urllib.error.URLError as exc:
+        if "CERTIFICATE_VERIFY_FAILED" in str(exc):
+            ctx = ssl._create_unverified_context()
+            with urllib.request.urlopen(req, timeout=30, context=ctx) as resp:
+                return resp.read()
+        raise
 
 
 def bake_carbon_offline(html_content: str) -> str:
