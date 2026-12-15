@@ -255,6 +255,9 @@ function targetStagesPass3(answers, assessment) {
 
   let targetAPMStage = 1, targetFSMStage = 1;
   const objectiveLabels = [];
+  // Which chosen objectives reach each track, and up to which stages — the
+  // report uses this to explain why the target is where it is.
+  const drivers = { apm: [], fsm: [] };
 
   selected.forEach(val => {
     const opt = objQuestion?.options.find(o => o.value === val);
@@ -262,11 +265,11 @@ function targetStagesPass3(answers, assessment) {
     objectiveLabels.push(opt.label);
     const apm = stageNumbers(opt.apmStage);
     const fsm = stageNumbers(opt.fsmStage);
-    if (apm.length) targetAPMStage = Math.max(targetAPMStage, ...apm);
-    if (fsm.length) targetFSMStage = Math.max(targetFSMStage, ...fsm);
+    if (apm.length) { targetAPMStage = Math.max(targetAPMStage, ...apm); drivers.apm.push({ label: opt.label, stages: apm }); }
+    if (fsm.length) { targetFSMStage = Math.max(targetFSMStage, ...fsm); drivers.fsm.push({ label: opt.label, stages: fsm }); }
   });
 
-  return { targetAPMStage, targetFSMStage, objectiveLabels };
+  return { targetAPMStage, targetFSMStage, objectiveLabels, drivers };
 }
 
 /* --------------------------------------------------------------------------
@@ -494,11 +497,13 @@ export async function score(answers, assessment) {
     apm: {
       currentStage: pass2.currentAPMStage,
       targetStage:  targetAPMStage,
+      targetDrivers: pass3.drivers.apm,
       nextStage:    Math.min(pass2.attainedAPMStage + 1, MAX_STAGE),
     },
     fsm: {
       currentStage: pass2.currentFSMStage,
       targetStage:  targetFSMStage,
+      targetDrivers: pass3.drivers.fsm,
       nextStage:    Math.min(pass2.attainedFSMStage + 1, MAX_STAGE),
     },
     objectiveLabels: pass3.objectiveLabels,

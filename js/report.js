@@ -73,8 +73,14 @@ const MOCK_RESULT = {
   ],
   // Top 3 met milestone IDs (foundational strengths)
   establishedMilestoneIds: ["AD-1-REG", "WM-1-JPBASIC", "SCH-1-DATES"],
-  apm: { currentStage: 1, targetStage: 2 },
-  fsm: { currentStage: 1, targetStage: 2 },
+  apm: { currentStage: 1, targetStage: 2, targetDrivers: [
+    { label: "Reduce compliance and safety risk", stages: [2] },
+    { label: "Improve operational visibility",    stages: [2] },
+  ] },
+  fsm: { currentStage: 1, targetStage: 2, targetDrivers: [
+    { label: "Reduce compliance and safety risk", stages: [2] },
+    { label: "Improve operational visibility",    stages: [2] },
+  ] },
   actionPlan: {
     hero:      { milestoneId: "CM-1-LF",    track: "APM", step: 1 },
     secondary: [
@@ -609,6 +615,39 @@ function renderStageRail(railEl, stages, currentIndex, targetIndex, mode = "butt
   });
 }
 
+/* --------------------------------------------------------------------------
+   Why this is the target stage — plain-language rationale.
+   The target is the furthest stage any chosen objective is supported up to, so
+   say which objective set it and which others are covered on the way.
+   Results saved before targetDrivers existed carry no drivers: show nothing
+   rather than guess.
+   -------------------------------------------------------------------------- */
+function joinList(items) {
+  return items.length < 2 ? (items[0] || "") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+}
+
+function targetRationaleHtml(trackLabel, drivers, targetStage, targetName) {
+  if (!Array.isArray(drivers)) return "";
+  const bold = d => `<strong>${escHtml(d.label)}</strong>`;
+  let text;
+  if (!drivers.length) {
+    text = `None of the objectives you chose depend on the ${escHtml(trackLabel)}, so your target here stays at Stage ${targetStage}, ${escHtml(targetName)}.`;
+  } else {
+    const setters = drivers.filter(d => Math.max(...d.stages) === targetStage);
+    const others  = drivers.filter(d => Math.max(...d.stages) !== targetStage);
+    text = `${joinList(setters.map(bold))} ${setters.length > 1 ? "are" : "is"} supported up to Stage ${targetStage}, ${escHtml(targetName)}. ` +
+           `That is the furthest of the objectives you chose on this path, so it is your target.`;
+    if (others.length) {
+      text += ` Your other ${others.length > 1 ? "objectives" : "objective"}, ${joinList(others.map(bold))}, ` +
+              `${others.length > 1 ? "are" : "is"} supported on the way there.`;
+    }
+  }
+  return `<div class="expansion-value">
+      <p class="expansion-value__label">Why this is your target stage:</p>
+      <p class="expansion-value__text">${text}</p>
+    </div>`;
+}
+
 function renderExpansionCard(containerId, track, trackResult) {
   const el = $(`#${containerId}`);
   if (!el) return;
@@ -620,6 +659,7 @@ function renderExpansionCard(containerId, track, trackResult) {
   const targetStageData = journeyStages[targetIndex];
 
   const trackLabel = track === "APM" ? "APM path" : "FSM path";
+  const rationaleHtml = targetRationaleHtml(trackLabel, trackResult.targetDrivers, targetStage, targetStageData.name);
 
   // Potential outcomes
   const outcomesHtml = (targetStageData.potentialOutcomes || []).map(o => `
@@ -641,6 +681,7 @@ function renderExpansionCard(containerId, track, trackResult) {
     <div class="stage-rail" role="region" aria-label="${escHtml(trackLabel)} stages"></div>
 
     <div class="expansion-summary">
+    ${rationaleHtml}
     <div class="expansion-value">
       <p class="expansion-value__label">What it takes to achieve your target stage:</p>
       <p class="expansion-value__text">${escHtml(targetStageData.description)}</p>
