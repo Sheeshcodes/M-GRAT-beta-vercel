@@ -15403,6 +15403,7 @@ function renderAnswer(q, answer) {
 function contactLines(contact) {
   if (!contact) return "";
   const lines = [
+    contact.customerId && `Customer ID: <strong>${escHtml(contact.customerId)}</strong>`,
     contact.organization && `Company: <strong>${escHtml(contact.organization)}</strong>`,
     contact.industry && `Industry: <strong>${escHtml(contact.industry)}</strong>`,
     contact.facilitator && `Facilitator’s name: <strong>${escHtml(contact.facilitator)}</strong>`,
