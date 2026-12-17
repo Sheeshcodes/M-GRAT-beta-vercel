@@ -50,10 +50,10 @@ function keepTail(text) {
    -------------------------------------------------------------------------- */
 const MOCK_RESULT = {
   contact: {
-    customerId: "MGRAT-DEMO01",
-    organization: "Acme Utilities",
-    industry: "Utilities & Energy",
-    facilitator: "Jane Smith",
+    customerId: "Sample report",
+    organization: "Demo",
+    industry: "Demo",
+    facilitator: "Demo",
     date: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
   },
   maturity: {
@@ -271,8 +271,10 @@ function renderPrintFooter(contact) {
 function renderSidebarMeta(contact) {
   const el = $("#sidebar-meta");
   if (!el) return;
+  // The customer ID is left off the screen; it still prints in the PDF footer
+  // and goes in the expert email.
   el.innerHTML = `
-    ${contactLines(contact)}
+    ${contactLines(contact, { withCustomerId: false })}
     <p class="meta-date">Based on assessment results on ${escHtml(contact.date)}</p>`;
 }
 
@@ -1533,10 +1535,10 @@ function renderAnswer(q, answer) {
 // Labelled and ordered as on the session details page. Only the lines that
 // have something in them — a printed label with nothing after it reads as a
 // fault on paper.
-function contactLines(contact) {
+function contactLines(contact, { withCustomerId = true } = {}) {
   if (!contact) return "";
   const lines = [
-    contact.customerId && `Customer ID: <strong>${escHtml(contact.customerId)}</strong>`,
+    withCustomerId && contact.customerId && `Customer ID: <strong>${escHtml(contact.customerId)}</strong>`,
     contact.organization && `Company: <strong>${escHtml(contact.organization)}</strong>`,
     contact.industry && `Industry: <strong>${escHtml(contact.industry)}</strong>`,
     contact.facilitator && `Facilitator’s name: <strong>${escHtml(contact.facilitator)}</strong>`,
